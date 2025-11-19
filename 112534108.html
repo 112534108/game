@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-TW">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打地鼠遊戲</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Arial', 'Microsoft JhengHei', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    html {
+      height: 100%;
+    }
+    
+    #game-container {
+      text-align: center;
+      padding: 40px;
+      border-radius: 20px;
+      max-width: 600px;
+      width: 90%;
+    }
+    
+    #game-title {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    #score-board {
+      font-size: 32px;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+    
+    #timer {
+      font-size: 24px;
+      margin-bottom: 30px;
+      opacity: 0.8;
+    }
+    
+    #game-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .hole {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.1s;
+    }
+    
+    .hole:active {
+      transform: scale(0.95);
+    }
+    
+    .mole {
+      width: 70%;
+      height: 70%;
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, 150%);
+      transition: transform 0.3s;
+      font-size: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .mole.active {
+      transform: translate(-50%, -50%);
+    }
+    
+    #start-button {
+      font-size: 24px;
+      padding: 15px 40px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    
+    #start-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+    
+    #start-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    #final-score {
+      font-size: 28px;
+      margin-top: 20px;
+      font-weight: bold;
+      min-height: 40px;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div id="game-container">
+   <h1 id="game-title">🎯 打地鼠遊戲</h1>
+   <div id="score-board">
+    分數: <span id="score">0</span>
+   </div>
+   <div id="timer">
+    時間: <span id="time">30</span>秒
+   </div>
+   <div id="game-grid">
+    <div class="hole" data-index="0">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+    <div class="hole" data-index="1">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+    <div class="hole" data-index="2">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+    <div class="hole" data-index="3">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+    <div class="hole" data-index="4">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+    <div class="hole" data-index="5">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+    <div class="hole" data-index="6">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+    <div class="hole" data-index="7">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+    <div class="hole" data-index="8">
+     <div class="mole">
+      🦫
+     </div>
+    </div>
+   </div><button id="start-button">開始遊戲</button>
+   <div id="final-score"></div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: '#FFE5B4',
+      hole_color: '#8B4513',
+      mole_background: '#FFD700',
+      button_color: '#FF6B6B',
+      text_color: '#2C3E50',
+      font_family: 'Arial',
+      font_size: 16,
+      game_title: '🎯 打地鼠遊戲',
+      start_button_text: '開始遊戲'
+    };
+
+    let score = 0;
+    let timeLeft = 30;
+    let gameInterval;
+    let timerInterval;
+    let activeMoles = new Set();
+
+    const holes = document.querySelectorAll('.hole');
+    const moles = document.querySelectorAll('.mole');
+    const scoreDisplay = document.getElementById('score');
+    const timeDisplay = document.getElementById('time');
+    const startButton = document.getElementById('start-button');
+    const finalScoreDisplay = document.getElementById('final-score');
+
+    holes.forEach((hole, index) => {
+      hole.addEventListener('click', () => {
+        if (activeMoles.has(index)) {
+          score++;
+          scoreDisplay.textContent = score;
+          moles[index].classList.remove('active');
+          activeMoles.delete(index);
+        }
+      });
+    });
+
+    function popRandomMole() {
+      const availableHoles = [...Array(9).keys()].filter(i => !activeMoles.has(i));
+      if (availableHoles.length === 0) return;
+      
+      const randomIndex = availableHoles[Math.floor(Math.random() * availableHoles.length)];
+      activeMoles.add(randomIndex);
+      moles[randomIndex].classList.add('active');
+      
+      setTimeout(() => {
+        moles[randomIndex].classList.remove('active');
+        activeMoles.delete(randomIndex);
+      }, 1000 + Math.random() * 500);
+    }
+
+    function startGame() {
+      score = 0;
+      timeLeft = 30;
+      activeMoles.clear();
+      scoreDisplay.textContent = score;
+      timeDisplay.textContent = timeLeft;
+      finalScoreDisplay.textContent = '';
+      startButton.disabled = true;
+      
+      moles.forEach(mole => mole.classList.remove('active'));
+      
+      gameInterval = setInterval(popRandomMole, 800);
+      
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timeDisplay.textContent = timeLeft;
+        
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      clearInterval(gameInterval);
+      clearInterval(timerInterval);
+      moles.forEach(mole => mole.classList.remove('active'));
+      activeMoles.clear();
+      startButton.disabled = false;
+      finalScoreDisplay.textContent = `遊戲結束！最終得分: ${score} 分 🎉`;
+    }
+
+    startButton.addEventListener('click', startGame);
+
+    async function onConfigChange(config) {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Arial, Microsoft JhengHei, sans-serif';
+      
+      document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+      document.body.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      
+      const gameTitle = document.getElementById('game-title');
+      gameTitle.textContent = config.game_title || defaultConfig.game_title;
+      gameTitle.style.color = config.text_color || defaultConfig.text_color;
+      gameTitle.style.fontSize = `${baseSize * 3}px`;
+      gameTitle.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      
+      const scoreBoard = document.getElementById('score-board');
+      scoreBoard.style.color = config.text_color || defaultConfig.text_color;
+      scoreBoard.style.fontSize = `${baseSize * 2}px`;
+      scoreBoard.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      
+      const timer = document.getElementById('timer');
+      timer.style.color = config.text_color || defaultConfig.text_color;
+      timer.style.fontSize = `${baseSize * 1.5}px`;
+      timer.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      
+      document.querySelectorAll('.hole').forEach(hole => {
+        hole.style.backgroundColor = config.hole_color || defaultConfig.hole_color;
+      });
+      
+      document.querySelectorAll('.mole').forEach(mole => {
+        mole.style.backgroundColor = config.mole_background || defaultConfig.mole_background;
+      });
+      
+      const button = document.getElementById('start-button');
+      button.textContent = config.start_button_text || defaultConfig.start_button_text;
+      button.style.backgroundColor = config.button_color || defaultConfig.button_color;
+      button.style.color = '#FFFFFF';
+      button.style.fontSize = `${baseSize * 1.5}px`;
+      button.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      
+      const finalScore = document.getElementById('final-score');
+      finalScore.style.color = config.text_color || defaultConfig.text_color;
+      finalScore.style.fontSize = `${baseSize * 1.75}px`;
+      finalScore.style.fontFamily = `${customFont}, ${baseFontStack}`;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.hole_color || defaultConfig.hole_color,
+              set: (value) => {
+                config.hole_color = value;
+                window.elementSdk.setConfig({ hole_color: value });
+              }
+            },
+            {
+              get: () => config.mole_background || defaultConfig.mole_background,
+              set: (value) => {
+                config.mole_background = value;
+                window.elementSdk.setConfig({ mole_background: value });
+              }
+            },
+            {
+              get: () => config.button_color || defaultConfig.button_color,
+              set: (value) => {
+                config.button_color = value;
+                window.elementSdk.setConfig({ button_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['game_title', config.game_title || defaultConfig.game_title],
+          ['start_button_text', config.start_button_text || defaultConfig.start_button_text]
+        ])
+      });
+      
+      onConfigChange(window.elementSdk.config);
+    } else {
+      onConfigChange(defaultConfig);
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a0e2a387419b856',t:'MTc2MzUzOTEzMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
